@@ -4,6 +4,8 @@ import urllib.error
 import urllib.request
 
 TOKEN = os.environ["BOT_TOKEN"]
+DEFAULT_ADMIN_ID = "5962418714"
+ADMIN_ID = (os.environ.get("ADMIN_ID") or DEFAULT_ADMIN_ID).strip()
 API = f"https://api.telegram.org/bot{TOKEN}"
 OFFSET_FILE = "offset.txt"
 
@@ -39,6 +41,36 @@ def save_offset(val: int) -> None:
         f.write(str(val))
 
 
+def notify_admin(msg: dict) -> None:
+    if not ADMIN_ID.isdigit():
+        return
+    admin_chat_id = int(ADMIN_ID)
+    from_user = msg.get("from", {})
+    sender_id = msg["chat"]["id"]
+    if sender_id == admin_chat_id:
+        return
+
+    name = from_user.get("first_name", "کاربر")
+    username = from_user.get("username")
+    tag = f"@{username}" if username else "بدون یوزرنیم"
+
+    api_call(
+        "sendMessage",
+        {
+            "chat_id": admin_chat_id,
+            "text": f"📩 پیام جدید از {name} ({tag}) | id: {sender_id}",
+        },
+    )
+    api_call(
+        "copyMessage",
+        {
+            "chat_id": admin_chat_id,
+            "from_chat_id": sender_id,
+            "message_id": msg["message_id"],
+        },
+    )
+
+
 def main() -> None:
     offset = load_offset()
     res = api_call("getUpdates", {"offset": offset, "timeout": 5})
@@ -55,19 +87,20 @@ def main() -> None:
             continue
 
         chat_id = msg["chat"]["id"]
-        text = msg.get("text")
-        if not text:
-            continue
+        notify_admin(msg)
 
-        text = text.strip()
+        text = (msg.get("text") or "").strip()
         if text == "/start":
             reply = "سلام! خوش اومدی. پیام خودت رو بفرست تا بررسی بشه."
         elif text.lower() in ("سلام", "salam"):
             reply = "سلام! در خدمتم."
+        elif text:
+            reply = "پیامت رسید و برای ادمین فرستاده شد."
         else:
-            reply = f"پیامت رسید:\n{text}"
+            reply = "فایلت رسید و برای ادمین فرستاده شد."
 
-        api_call("sendMessage", {"chat_id": chat_id, "text": reply})
+        if str(chat_id) != ADMIN_ID:
+            api_call("sendMessage", {"chat_id": chat_id, "text": reply})
 
     if max_update_id is not None:
         save_offset(max_update_id + 1)
