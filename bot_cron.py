@@ -54,21 +54,24 @@ def notify_admin(msg: dict) -> None:
     username = from_user.get("username")
     tag = f"@{username}" if username else "بدون یوزرنیم"
 
-    api_call(
-        "sendMessage",
-        {
-            "chat_id": admin_chat_id,
-            "text": f"📩 پیام جدید از {name} ({tag}) | id: {sender_id}",
-        },
-    )
-    api_call(
-        "copyMessage",
-        {
-            "chat_id": admin_chat_id,
-            "from_chat_id": sender_id,
-            "message_id": msg["message_id"],
-        },
-    )
+    try:
+        api_call(
+            "sendMessage",
+            {
+                "chat_id": admin_chat_id,
+                "text": f"📩 پیام جدید از {name} ({tag}) | id: {sender_id}",
+            },
+        )
+        api_call(
+            "copyMessage",
+            {
+                "chat_id": admin_chat_id,
+                "from_chat_id": sender_id,
+                "message_id": msg["message_id"],
+            },
+        )
+    except Exception as exc:
+        print(f"notify_admin failed for {sender_id}: {exc}")
 
 
 def main() -> None:
@@ -100,7 +103,10 @@ def main() -> None:
             reply = "فایلت رسید و برای ادمین فرستاده شد."
 
         if str(chat_id) != ADMIN_ID:
-            api_call("sendMessage", {"chat_id": chat_id, "text": reply})
+            try:
+                api_call("sendMessage", {"chat_id": chat_id, "text": reply})
+            except Exception as exc:
+                print(f"reply failed for {chat_id}: {exc}")
 
     if max_update_id is not None:
         save_offset(max_update_id + 1)
