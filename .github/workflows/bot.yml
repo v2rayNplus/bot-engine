@@ -2,7 +2,7 @@ name: Telegram Bot Cron
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,7 @@ jobs:
       - name: Run bot once
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
         run: python bot_cron.py
 
       - name: Save offset
@@ -34,3 +35,4 @@ jobs:
             git commit -m "chore: update bot offset"
             git push
           fi
+  
