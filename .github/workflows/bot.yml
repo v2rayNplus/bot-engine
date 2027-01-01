@@ -1,8 +1,6 @@
 name: Telegram Bot Cron
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
